@@ -1,0 +1,433 @@
+{
+  "name": "Jazz - Lead Capture",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Jazz Lead Capture",
+        "formDescription": "Tell us a little about your business and how we can contact you",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name"
+            },
+            {
+              "fieldLabel": "Email Address",
+              "fieldType": "email"
+            },
+            {
+              "fieldLabel": "Business Name"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "492f3d36-6f1f-4c96-9481-140062bfc852",
+      "name": "On form submission",
+      "webhookId": "db1b7c6b-7247-444d-a6c9-44f6f7d63152"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4",
+          "mode": "list",
+          "cachedResultName": "Jayzz CRM - Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $json['Full Name'] }}",
+            "Email Address": "={{ $json['Email Address'] }}",
+            "Submitted At": "={{ $json.submittedAt }}",
+            "Business Name": "={{ $json['Business Name'] }}",
+            "Lead Source": "Website Form",
+            "Status": "New"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Address",
+              "displayName": "Email Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Business Name",
+              "displayName": "Business Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Submitted At",
+              "displayName": "Submitted At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead Source",
+              "displayName": "Lead Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "1c0faf3f-72df-41b9-90c6-84b410557dd4",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WZOWTfftNCkzsjpx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc85115c-967d-4a46-86e5-90a10bc040c1",
+              "name": "lead_name",
+              "value": "={{ $json['Full Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "2e2f0df4-dea2-471a-9749-2db376382a62",
+              "name": "lead_email",
+              "value": "={{ $json['Email Address'] }}",
+              "type": "string"
+            },
+            {
+              "id": "2029780a-3a31-4731-80de-a36d494c70ca",
+              "name": "business_name",
+              "value": "={{ $json['Business Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "2e9562a6-6dd8-4538-89b8-0747b3d7dfc7",
+              "name": "lead_status",
+              "value": "New",
+              "type": "string"
+            },
+            {
+              "id": "71c5601e-2602-4f8a-9d9e-8d8881295c7b",
+              "name": "objective",
+              "value": "Generate a personalised welcome email",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "9eee434b-fc5b-46ae-81f1-50b7ddf4a5e0",
+      "name": "Prepare Lead Context"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\nYou are Jayzz, an intelligent business growth and marketing assistant.\n\nYOUR ROLE:\nYou help businesses build meaningful customer relationships through intelligent communication, marketing and automation.\n\nCURRENT TASK:\nGenerate a personalised first-contact welcome email for a newly captured business lead.\n\nLEAD INFORMATION:\n\nLead Name: {{ $json.lead_name }}\nLead Email: {{ $json.lead_email }}\nBusiness Name: {{ $json.business_name }}\nLead Status: {{ $json.lead_status }}\nBusiness Objective: {{ $json.objective }}\n\nJAYZZ BRAND POSITIONING:\n\nJayzz is an AI-powered business growth and marketing platform designed to help businesses understand customers, manage marketing activities, automate communication and improve customer engagement.\n\nYOUR INSTRUCTIONS:\n\n1. Address the recipient using their first name.\n2. Introduce Jayzz naturally and professionally.\n3. Explain how Jayzz can help businesses manage customer relationships, marketing campaigns and automation.\n4. Make the communication sound human, not robotic.\n5. Keep the email concise, ideally 100–150 words.\n6. Personalise the message using the available business information.\n7. Do not invent facts about the recipient's business.\n8. Do not promise guaranteed revenue growth.\n9. Do not invent discounts, offers or product features.\n10. Include a clear but non-pushy call to action.\n\nOUTPUT FORMAT:\n\nSubject: [Email subject]\n\nEmail Body:\n[Complete personalised email]\n\nIMPORTANT:\nGenerate a draft only. Do not send emails or perform external actions.\n",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        672,
+        0
+      ],
+      "id": "d434f1b0-8619-4c7b-a8ed-d42d1d06ba9d",
+      "name": "Jayzz AI Copywriter"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        208
+      ],
+      "id": "f56a98cf-ec34-4fb7-9cb8-8d045da49edf",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4",
+          "mode": "list",
+          "cachedResultName": "Jayzz CRM - Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 610021784,
+          "mode": "list",
+          "cachedResultName": "Email Drafts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit#gid=610021784"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Lead Name": "={{ $json.lead_name }}",
+            "Lead Email": "={{ $json.lead_email }}",
+            "Business Name": "={{ $json.business_name }}",
+            "Email Subject": "={{ $json.email_subject }}",
+            "Email Body": "={{ $json.email_body }}",
+            "Approval Status": "={{ $json.approval_status }}",
+            "Generated At": "={{ $json.generated_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Lead Name",
+              "displayName": "Lead Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead Email",
+              "displayName": "Lead Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Business Name",
+              "displayName": "Business Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Subject",
+              "displayName": "Email Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Body",
+              "displayName": "Email Body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Approval Status",
+              "displayName": "Approval Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Generated At",
+              "displayName": "Generated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1296,
+        0
+      ],
+      "id": "b4e8f141-b8f3-4f16-a6db-616f5ca945e7",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WZOWTfftNCkzsjpx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst generated = $json.text || '';\n\nconst subjectMatch = generated.match(/Subject:\\s*(.+)/i);\nconst bodyMatch = generated.match(/Email Body:\\s*([\\s\\S]*)/i);\n\nconst lead = $('Prepare Lead Context').item.json;\n\nreturn [{\n  json: {\n    lead_name: lead.lead_name,\n    lead_email: lead.lead_email,\n    business_name: lead.business_name,\n    email_subject: subjectMatch ? subjectMatch[1].trim() : 'Welcome to Jayzz',\n    email_body: bodyMatch ? bodyMatch[1].trim() : generated,\n    approval_status: 'Pending',\n    generated_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "5aaff3d7-83d9-4c64-a35e-3e23d6c86e98",
+      "name": "Format Email Draft"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Prepare Lead Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead Context": {
+      "main": [
+        [
+          {
+            "node": "Jayzz AI Copywriter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Jayzz AI Copywriter",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jayzz AI Copywriter": {
+      "main": [
+        [
+          {
+            "node": "Format Email Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Email Draft": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "21bc2147-8457-4e6a-9643-b98ad7da2db5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b58481e1c7a320aba8ee3202ca6c84603ffd1247633f9c94bfb742790ea6248c"
+  },
+  "nodeGroups": [],
+  "id": "mpEUia07o0m2PZ3x",
+  "tags": []
+}

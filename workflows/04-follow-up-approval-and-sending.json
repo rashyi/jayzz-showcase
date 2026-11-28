@@ -1,0 +1,363 @@
+{
+  "name": "Jayzz - Follow-up Approval & Sending",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "b3c9ac54-8e61-4e1c-a585-1656acf87bd9",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4",
+          "mode": "list",
+          "cachedResultName": "Jayzz CRM - Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 610021784,
+          "mode": "list",
+          "cachedResultName": "Email Drafts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit#gid=610021784"
+        },
+        "options": {}
+      },
+      "id": "eba7499c-2ef4-4067-8928-1e5c59fa2666",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WZOWTfftNCkzsjpx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e9b878c7-4728-49e4-8708-45e1592b2c6d",
+              "leftValue": "={{ String($json[\"Follow-up Status\"] ?? \"\").trim() }}",
+              "rightValue": "Approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f5b2a2df-ba7b-4e64-9b9c-e2fd4aad0959",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json[\"Lead Email\"] }}",
+        "subject": "={{ $json[\"Follow-up Subject\"] }}",
+        "message": "={{ $json[\"Follow-up Body\"] }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "24ef622e-3472-4bac-8d11-d2208853686d",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        -96
+      ],
+      "webhookId": "0f6fa0a8-b0e2-41c3-a1ad-5e7ab8556c11",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gPn2lMsQsjMz3XFB",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4",
+          "mode": "list",
+          "cachedResultName": "Jayzz CRM - Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 610021784,
+          "mode": "list",
+          "cachedResultName": "Email Drafts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit#gid=610021784"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Lead Email": "={{ $(\"If\").item.json[\"Lead Email\"] }}",
+            "Follow-up Status": "Sent",
+            "Follow-up Sent At": "={{ $now.toISO() }}",
+            "Journey Status": "Follow-up Sent"
+          },
+          "matchingColumns": [
+            "Lead Email"
+          ],
+          "schema": [
+            {
+              "id": "Lead Name",
+              "displayName": "Lead Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead Email",
+              "displayName": "Lead Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Business Name",
+              "displayName": "Business Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Subject",
+              "displayName": "Email Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Body",
+              "displayName": "Email Body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Approval Status",
+              "displayName": "Approval Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Generated At",
+              "displayName": "Generated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sent Status",
+              "displayName": "Sent Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sent At",
+              "displayName": "Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Follow-up Subject",
+              "displayName": "Follow-up Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Follow-up Body",
+              "displayName": "Follow-up Body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Follow-up Status",
+              "displayName": "Follow-up Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Follow-up Sent At",
+              "displayName": "Follow-up Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Journey Status",
+              "displayName": "Journey Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "41c96b65-4be9-48fa-91c3-13d4f85918eb",
+      "name": "Update row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        -96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WZOWTfftNCkzsjpx",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8eba70f4-b70a-40bc-90db-e0ac45047514",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b58481e1c7a320aba8ee3202ca6c84603ffd1247633f9c94bfb742790ea6248c"
+  },
+  "nodeGroups": [],
+  "id": "fJN0rkObXkCv74Rf",
+  "tags": []
+}

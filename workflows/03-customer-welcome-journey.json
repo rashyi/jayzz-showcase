@@ -1,0 +1,449 @@
+{
+  "name": "Jayzz - Customer Welcome Journey",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "8b13bea1-9a7d-49fd-93b1-8c5a14cf72b8",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4",
+          "mode": "list",
+          "cachedResultName": "Jayzz CRM - Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 610021784,
+          "mode": "list",
+          "cachedResultName": "Email Drafts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit#gid=610021784"
+        },
+        "options": {}
+      },
+      "id": "b5008459-8ae5-4c99-95c4-6828bf90f259",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WZOWTfftNCkzsjpx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn $input.all().map(item => {\n  const row = item.json;\n  const sentAt = new Date(row[\"Sent At\"]).getTime();\n\n  return {\n    json: {\n      \"Row Number\": row.row_number,\n      \"Lead Name\": row[\"Lead Name\"],\n      \"Sent At\": row[\"Sent At\"],\n      \"Follow-up Status\": row[\"Follow-up Status\"],\n      \"Journey Status\": row[\"Journey Status\"],\n      \"48 Hours Passed\": !isNaN(sentAt) &&\n        (Date.now() - sentAt >= 48 * 60 * 60 * 1000),\n      \"Status Eligible\": String(row[\"Follow-up Status\"] ?? \"\").trim() === \"Not Due\",\n      \"Journey Eligible\": String(row[\"Journey Status\"] ?? \"\").trim() === \"Welcome Sent\"\n    }\n  };\n});\n"
+      },
+      "id": "d46199ac-e0ab-4ce5-80cc-ba01233ca096",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7f008254-23a5-46c5-a9fe-e71a9c8d2876",
+              "leftValue": "={{ $json[\"Status Eligible\"] }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "id": "3271a118-4c7e-4c21-93f9-bc3013fec3fe",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are Jayzz, an intelligent business marketing assistant.\n\nCreate a personalised follow-up email for this customer.\n\nCustomer name: {{ $json[\"Lead Name\"] }}\nBusiness name: {{ $json[\"Business Name\"] }}\n\nThe customer has already received a welcome email introducing Jayzz.\n\nWrite a friendly, professional follow-up that:\n- Builds on the initial introduction.\n- Explains how Jayzz can help their business.\n- Encourages the customer to respond.\n- Avoids exaggerated promises.\n- Sounds natural and human.\n- Does not repeat the original welcome email.\n\nReturn exactly this format:\n\nSubject: [Email subject]\n\nEmail Body:\n[Complete email]",
+        "batching": {}
+      },
+      "id": "8117860c-2af7-4f04-a009-30e660cca735",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        896,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "0ab99eba-1328-4d55-ba2c-9f06783ab2a6",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        112
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const generated = $json.text || '';\n\nconst subjectMatch = generated.match(/Subject:\\s*(.+)/i);\nconst bodyMatch = generated.match(/Email Body:\\s*([\\s\\S]*)/i);\n\nreturn {\n  json: {\n    \"Follow-up Subject\": subjectMatch\n      ? subjectMatch[1].trim()\n      : \"A quick follow-up from Jayzz\",\n\n    \"Follow-up Body\": bodyMatch\n      ? bodyMatch[1].trim()\n      : generated,\n\n    \"Follow-up Status\": \"Pending Approval\"\n  }\n};"
+      },
+      "id": "09e40c36-eeaf-41cf-a1e1-4f5a23d0e674",
+      "name": "Code in JavaScript1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4",
+          "mode": "list",
+          "cachedResultName": "Jayzz CRM - Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 610021784,
+          "mode": "list",
+          "cachedResultName": "Email Drafts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit#gid=610021784"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Lead Email": "={{ $(\"Get row(s) in sheet\").item.json[\"Lead Email\"] }}",
+            "Follow-up Subject": "={{ $json[\"Follow-up Subject\"] }}",
+            "Follow-up Body": "={{ $json[\"Follow-up Body\"] }}",
+            "Follow-up Status": "={{ $json[\"Follow-up Status\"] }}"
+          },
+          "matchingColumns": [
+            "Lead Email"
+          ],
+          "schema": [
+            {
+              "id": "Lead Name",
+              "displayName": "Lead Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Lead Email",
+              "displayName": "Lead Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Business Name",
+              "displayName": "Business Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email Subject",
+              "displayName": "Email Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email Body",
+              "displayName": "Email Body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Approval Status",
+              "displayName": "Approval Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Generated At",
+              "displayName": "Generated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sent Status",
+              "displayName": "Sent Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sent At",
+              "displayName": "Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Follow-up Subject",
+              "displayName": "Follow-up Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Follow-up Body",
+              "displayName": "Follow-up Body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Follow-up Status",
+              "displayName": "Follow-up Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Follow-up Sent At",
+              "displayName": "Follow-up Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Journey Status",
+              "displayName": "Journey Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "67578cd5-fb50-41e4-87ec-3af343369c34",
+      "name": "Update row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1568,
+        -96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WZOWTfftNCkzsjpx",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3bd72700-f0c1-4bd9-bae7-d963ac1ddc2f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b58481e1c7a320aba8ee3202ca6c84603ffd1247633f9c94bfb742790ea6248c"
+  },
+  "nodeGroups": [],
+  "id": "iSs8WX3JN5cH7lhk",
+  "tags": []
+}

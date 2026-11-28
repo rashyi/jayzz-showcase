@@ -1,0 +1,393 @@
+{
+  "name": "Jayzz - Abandoned Cart Recovery",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "b467ec19-3f51-49bd-83ff-9421f408c1b7",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4",
+          "mode": "list",
+          "cachedResultName": "Jayzz CRM - Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 920794880,
+          "mode": "list",
+          "cachedResultName": "Abandoned Carts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit#gid=920794880"
+        },
+        "options": {}
+      },
+      "id": "b66f0008-1a90-4b18-82f6-cd2f3b54e8fd",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WZOWTfftNCkzsjpx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(item => {\n  const row = item.json;\n\n  const purchaseStatus = String(row[\"Purchase Status\"] ?? \"\").trim();\n  const approvalStatus = String(row[\"Approval Status\"] ?? \"\").trim();\n  const sentStatus = String(row[\"Sent Status\"] ?? \"\").trim();\n\n  return (\n    purchaseStatus === \"Abandoned\" &&\n    approvalStatus !== \"Pending Approval\" &&\n    approvalStatus !== \"Approved\" &&\n    sentStatus !== \"Sent\"\n  );\n});"
+      },
+      "id": "289c30e4-011c-42f2-9038-1d339c8c02c2",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\nYou are Jayzz, an intelligent business marketing assistant.\n\nWrite a personalised abandoned-cart recovery email.\n\nCustomer name: {{ $json[\"Customer Name\"] }}\nBusiness name: {{ $json[\"Business Name\"] }}\nProduct: {{ $json[\"Product Name\"] }}\nCart value: {{ $json[\"Cart Value\"] }}\n\nThe customer added this product to their cart but did not complete the purchase.\n\nWrite a friendly, natural and persuasive email that:\n- Reminds the customer about the product.\n- Encourages them to return and complete their purchase.\n- Mentions the product naturally.\n- Avoids fake urgency, fabricated discounts or exaggerated claims.\n- Sounds human, not robotic.\n\nReturn exactly this format:\n\nSubject: [Email subject]\n\nEmail Body:\n[Complete email]\n",
+        "batching": {}
+      },
+      "id": "74799d4f-18b4-4ac2-9889-a07a5bd10e28",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "b16d3244-c652-43e0-963c-08b713731cf1",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        224
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst generated = $json.text || '';\n\nconst subjectMatch = generated.match(/Subject:\\s*(.+)/i);\nconst bodyMatch = generated.match(/Email Body:\\s*([\\s\\S]*)/i);\n\nreturn {\n  json: {\n    \"Recovery Email Subject\": subjectMatch\n      ? subjectMatch[1].trim()\n      : \"Your cart is waiting\",\n    \"Recovery Email Body\": bodyMatch\n      ? bodyMatch[1].trim()\n      : generated,\n    \"Approval Status\": \"Pending Approval\",\n    \"Sent Status\": \"Not Sent\"\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "dc71d1fa-181c-410b-ae5a-f1a290a0fb0e",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1264,
+        0
+      ],
+      "id": "8836acf3-7baf-4973-82c2-5a2b3ba9a87d",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4",
+          "mode": "list",
+          "cachedResultName": "Jayzz CRM - Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 920794880,
+          "mode": "list",
+          "cachedResultName": "Abandoned Carts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1T55jqsLjHIhscmkHMCBB6URAisu59XY9FCUonoEsiY4/edit#gid=920794880"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer Name": "={{ $json[\"Customer Name\"] }}",
+            "Customer Email": "={{ $json[\"Customer Email\"] }}",
+            "Business Name": "={{ $json[\"Business Name\"] }}",
+            "Product Name": "={{ $json[\"Product Name\"] }}",
+            "Cart Value": "={{ $json[\"Cart Value\"] }}",
+            "Cart Date": "={{ $json[\"Cart Date\"] }}",
+            "Purchase Status": "={{ $json[\"Purchase Status\"] }}",
+            "Recovery Email Subject": "={{ $json[\"Recovery Email Subject\"] }}",
+            "Recovery Email Body": "={{ $json[\"Recovery Email Body\"] }}",
+            "Approval Status": "={{ $json[\"Approval Status\"] }}",
+            "Sent Status": "={{ $json[\"Sent Status\"] }}"
+          },
+          "matchingColumns": [
+            "Customer Email"
+          ],
+          "schema": [
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Email",
+              "displayName": "Customer Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Business Name",
+              "displayName": "Business Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product Name",
+              "displayName": "Product Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Cart Value",
+              "displayName": "Cart Value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Cart Date",
+              "displayName": "Cart Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Purchase Status",
+              "displayName": "Purchase Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Recovery Email Subject",
+              "displayName": "Recovery Email Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Recovery Email Body",
+              "displayName": "Recovery Email Body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Approval Status",
+              "displayName": "Approval Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sent Status",
+              "displayName": "Sent Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1488,
+        0
+      ],
+      "id": "95bfd0b3-660b-438e-92ba-6b4b5ea914db",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WZOWTfftNCkzsjpx",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "111820c8-0008-47b9-b1c1-9e168d56e364",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b58481e1c7a320aba8ee3202ca6c84603ffd1247633f9c94bfb742790ea6248c"
+  },
+  "nodeGroups": [],
+  "id": "P83JQwZBUQtEJWY5",
+  "tags": []
+}
